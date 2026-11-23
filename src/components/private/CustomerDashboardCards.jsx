@@ -1,49 +1,21 @@
-import React, { useEffect, useState } from "react";
-// import api from "../../services/userService"; 
+import React from "react";
 
-const CustomerDashboardCards = () => {
-  const [metrics, setMetrics] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+const DEFAULT_METRICS = {
+  totalRegisteredCustomers: 4820,
+  customerGrowthPercentage: 12.4,
+  activeCheckedInGuests: 80, // prop 1
+  totalRoomCapacity: 120,
+  vipLoyaltyMembers: 340,
+  newSignupsThisMonth: 196,
+  averageSatisfactionScore: 4.8,  // prop 2
+  totalReviewsCount: 1284,
+};
 
-  useEffect(() => {
-    const fetchCustomerStats = async () => {
-      try {
-        setLoading(true);
-        // Replace '/customers/dashboard-summary' with your actual backend endpoint
-        const response = await api.get("/customers/dashboard-summary");
-        setMetrics(response.data);
-      } catch (err) {
-        console.error("Failed to fetch customer metrics:", err);
-        setError("Unable to load customer statistics.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCustomerStats();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {[...Array(4)].map((_, index) => (
-          <div
-            key={index}
-            className="h-36 animate-pulse rounded-xl border border-slate-200 bg-slate-100 p-6"
-          />
-        ))}
-      </div>
-    );
-  }
-
-  if (error || !metrics) {
-    return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
-        {error || "No customer data available."}
-      </div>
-    );
-  }
+const CustomerDashboardCards = ({ metrics: incomingMetrics }) => {
+  const metrics = {
+    ...DEFAULT_METRICS,
+    ...(incomingMetrics && typeof incomingMetrics === "object" ? incomingMetrics : {}),
+  };
 
   // Calculate occupancy percentage for Card 2's progress bar
   const occupancyPercentage =
@@ -52,7 +24,7 @@ const CustomerDashboardCards = () => {
       : 0;
 
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-1 lg:grid-cols-2 mx-10 my-10">
       {/* CARD 1: Total Registered Users (Classic Trend Card) */}
       <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
         <div className="flex items-center justify-between">
@@ -70,15 +42,17 @@ const CustomerDashboardCards = () => {
         </div>
         <div className="mt-4">
           <h3 className="text-3xl font-bold text-slate-900">
-            {metrics.totalRegisteredCustomers?.toLocaleString() ?? 0}
+            {Number(metrics.totalRegisteredCustomers ?? 0).toLocaleString()}
           </h3>
           <div className="mt-2 flex items-center text-xs">
             <span
               className={`font-semibold ${
-                metrics.customerGrowthPercentage >= 0 ? "text-emerald-600" : "text-rose-600"
+                Number(metrics.customerGrowthPercentage) >= 0
+                  ? "text-emerald-600"
+                  : "text-rose-600"
               }`}
             >
-              {metrics.customerGrowthPercentage >= 0 ? "+" : ""}
+              {Number(metrics.customerGrowthPercentage) >= 0 ? "+" : ""}
               {metrics.customerGrowthPercentage}%
             </span>
             <span className="ml-1.5 text-slate-400">vs last month</span>
@@ -104,7 +78,7 @@ const CustomerDashboardCards = () => {
         <div className="mt-4">
           <div className="flex items-baseline justify-between">
             <h3 className="text-3xl font-bold text-slate-900">
-              {metrics.activeCheckedInGuests ?? 0}
+              {Number(metrics.activeCheckedInGuests ?? 0).toLocaleString()}
             </h3>
             <span className="text-xs font-medium text-slate-500">
               {occupancyPercentage}% Occupancy
@@ -114,7 +88,7 @@ const CustomerDashboardCards = () => {
           <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
             <div
               className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-              style={{ width: `${Math.min(occupancyPercentage, 100)}%` }}
+              style={{ width: `${Math.min(Math.max(occupancyPercentage, 0), 100)}%` }}
             />
           </div>
         </div>
@@ -138,13 +112,13 @@ const CustomerDashboardCards = () => {
         <div className="mt-4 grid grid-cols-2 divide-x divide-slate-200">
           <div className="pr-3">
             <p className="text-2xl font-bold text-slate-900">
-              {metrics.vipLoyaltyMembers ?? 0}
+              {Number(metrics.vipLoyaltyMembers ?? 0).toLocaleString()}
             </p>
             <p className="mt-1 text-xs text-slate-500">VIP Tier</p>
           </div>
           <div className="pl-4">
             <p className="text-2xl font-bold text-indigo-600">
-              +{metrics.newSignupsThisMonth ?? 0}
+              +{Number(metrics.newSignupsThisMonth ?? 0).toLocaleString()}
             </p>
             <p className="mt-1 text-xs text-slate-500">New This Month</p>
           </div>
@@ -162,14 +136,14 @@ const CustomerDashboardCards = () => {
         <div className="mt-4">
           <div className="flex items-baseline gap-1.5">
             <h3 className="text-3xl font-bold tracking-tight">
-              {Number(metrics.averageSatisfactionScore || 0).toFixed(1)}
+              {Number(metrics.averageSatisfactionScore ?? 0).toFixed(1)}
             </h3>
             <span className="text-sm text-slate-400">/ 5.0</span>
           </div>
           <p className="mt-2 text-xs text-slate-400">
             Based on{" "}
             <span className="font-semibold text-slate-200">
-              {metrics.totalReviewsCount ?? 0}
+              {Number(metrics.totalReviewsCount ?? 0).toLocaleString()}
             </span>{" "}
             verified guest reviews
           </p>
@@ -184,10 +158,7 @@ export default CustomerDashboardCards;
 
 
 
-// export default function CustomerDashboardCards(){
-//     return(
-//         <>
-//         Customer Dashboard Cards
-//         </>
-//     );
-// }
+
+
+
+

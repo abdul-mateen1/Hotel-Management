@@ -1,10 +1,9 @@
 import {useNavigate} from 'react-router-dom';
 
 export default function PricingSection() {
-    const navigate = useNavigate();
-    const handleSingleRoom = () => {
 
-    }
+    const navigate = useNavigate();
+    
     const handleBooking = () =>{
         navigate("/form");
     }
