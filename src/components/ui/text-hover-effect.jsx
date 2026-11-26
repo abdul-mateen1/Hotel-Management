@@ -36,20 +36,22 @@ export const TextHoverEffect = ({
       className="select-none"
     >
       <defs>
+        {/* High-contrast dark jewel tones for white backgrounds */}
         <linearGradient
           id="textGradient"
           gradientUnits="userSpaceOnUse"
-          cx="50%"
-          cy="50%"
-          r="25%"
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="100%"
         >
           {hovered && (
             <>
-              <stop offset="0%" stopColor="#fde047" />
-              <stop offset="25%" stopColor="#fb7185" />
-              <stop offset="50%" stopColor="#60a5fa" />
-              <stop offset="75%" stopColor="#22d3ee" />
-              <stop offset="100%" stopColor="#c084fc" />
+              <stop offset="0%" stopColor="#b45309" />   {/* Deep Amber */}
+              <stop offset="25%" stopColor="#be123c" />  {/* Deep Crimson */}
+              <stop offset="50%" stopColor="#1d4ed8" />  {/* Royal Blue */}
+              <stop offset="75%" stopColor="#0f766e" />  {/* Dark Teal */}
+              <stop offset="100%" stopColor="#581c87" /> {/* Deep Purple */}
             </>
           )}
         </linearGradient>
@@ -57,22 +59,15 @@ export const TextHoverEffect = ({
         <motion.radialGradient
           id="revealMask"
           gradientUnits="userSpaceOnUse"
-          r="20%"
+          r="30%"
           initial={{ cx: "50%", cy: "50%" }}
           animate={maskPosition}
           transition={{ duration: duration ?? 0, ease: "easeOut" }}
-
-          // example for a smoother animation below
-
-          //   transition={{
-          //     type: "spring",
-          //     stiffness: 300,
-          //     damping: 50,
-          //   }}
         >
           <stop offset="0%" stopColor="white" />
           <stop offset="100%" stopColor="black" />
         </motion.radialGradient>
+
         <mask id="textMask">
           <rect
             x="0"
@@ -83,24 +78,28 @@ export const TextHoverEffect = ({
           />
         </mask>
       </defs>
+
+      {/* Base hover ghost outline */}
       <text
         x="50%"
         y="50%"
         textAnchor="middle"
         dominantBaseline="middle"
-        strokeWidth="0.3"
-        className="fill-transparent stroke-neutral-200 font-[helvetica] text-7xl font-bold dark:stroke-neutral-800"
-        style={{ opacity: hovered ? 0.7 : 0 }}
+        strokeWidth="0.6"
+        className="fill-transparent stroke-neutral-400 font-[helvetica] text-7xl font-bold"
+        style={{ opacity: hovered ? 0.5 : 0 }}
       >
         {text}
       </text>
+
+      {/* Initial animated drawing outline */}
       <motion.text
         x="50%"
         y="50%"
         textAnchor="middle"
         dominantBaseline="middle"
-        strokeWidth="0.3"
-        className="fill-transparent stroke-neutral-200 font-[helvetica] text-7xl font-bold dark:stroke-neutral-800"
+        strokeWidth="0.6"
+        className="fill-transparent stroke-neutral-400 font-[helvetica] text-7xl font-bold"
         initial={{ strokeDashoffset: 1000, strokeDasharray: 1000 }}
         animate={{
           strokeDashoffset: 0,
@@ -113,15 +112,19 @@ export const TextHoverEffect = ({
       >
         {text}
       </motion.text>
+
+      {/* Masked vibrant dark gradient stroke + subtle tinted fill */}
       <text
         x="50%"
         y="50%"
         textAnchor="middle"
         dominantBaseline="middle"
         stroke="url(#textGradient)"
-        strokeWidth="0.3"
+        fill="url(#textGradient)"
+        fillOpacity={hovered ? 0.85 : 0}
+        strokeWidth="0.8"
         mask="url(#textMask)"
-        className="fill-transparent font-[helvetica] text-7xl font-bold"
+        className="font-[helvetica] text-7xl font-bold transition-opacity duration-300"
       >
         {text}
       </text>

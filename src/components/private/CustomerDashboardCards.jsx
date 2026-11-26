@@ -1,4 +1,5 @@
 import React from "react";
+import FoodCart from "@/components/private/FoodCart";
 
 const DEFAULT_METRICS = {
   totalRegisteredCustomers: 4820,
@@ -46,11 +47,10 @@ const CustomerDashboardCards = ({ metrics: incomingMetrics }) => {
           </h3>
           <div className="mt-2 flex items-center text-xs">
             <span
-              className={`font-semibold ${
-                Number(metrics.customerGrowthPercentage) >= 0
-                  ? "text-emerald-600"
-                  : "text-rose-600"
-              }`}
+              className={`font-semibold ${Number(metrics.customerGrowthPercentage) >= 0
+                ? "text-emerald-600"
+                : "text-rose-600"
+                }`}
             >
               {Number(metrics.customerGrowthPercentage) >= 0 ? "+" : ""}
               {metrics.customerGrowthPercentage}%

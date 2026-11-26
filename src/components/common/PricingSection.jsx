@@ -18,7 +18,7 @@ export default function PricingSection() {
                     <div className="p-4 xl:w-1/4 md:w-1/2 w-full">
                         <div className="h-full p-6 rounded-lg border-2 border-orange-500 flex flex-col relative overflow-hidden">
                             <span className="bg-orange-500 text-white px-3 py-1 tracking-widest text-xs absolute right-0 top-0 rounded-bl">POPULAR</span>
-                            <h2 className="text-sm tracking-widest text-gray-400 title-font mb-1 font-medium">Single Room</h2>
+                            <h2 className="text-sm tracking-widest text-gray-400 title-font mb-1 font-medium">Single </h2>
                             <h1 className="text-5xl text-white leading-none flex items-center pb-4 mb-4 border-b border-gray-800">
                                 <span>$38</span>
                                 <span className="text-lg ml-1 font-normal text-gray-400">/perNight</span>
@@ -61,7 +61,7 @@ export default function PricingSection() {
                     </div>
                     <div className="p-4 xl:w-1/4 md:w-1/2 w-full">
                         <div className="h-full p-6 rounded-lg border-2 border-gray-700 hover:border-orange-500 flex flex-col relative overflow-hidden">
-                            <h2 className="text-sm tracking-widest text-gray-400 title-font mb-1 font-medium">Double Room</h2>
+                            <h2 className="text-sm tracking-widest text-gray-400 title-font mb-1 font-medium">Double </h2>
                             <h1 className="text-5xl text-white leading-none flex items-center pb-4 mb-4 border-b border-gray-800">
                                 <span>$56</span>
                                 <span className="text-lg ml-1 font-normal text-gray-400">/perNight</span>

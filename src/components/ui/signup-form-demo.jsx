@@ -61,7 +61,7 @@ export default function SignupFormDemo() {
         Login to start your Day
       </p> <span className="text-xs text-red-500">(For admin and staff only)</span>
 
-      <form className="my-6 text-white" onSubmit={handleLogin}>
+      <form className="my-6 text-black" onSubmit={handleLogin}>
 
         <LabelInputContainer className="mb-4">
           <Label htmlFor="email">Email Address</Label>
@@ -84,7 +84,9 @@ export default function SignupFormDemo() {
             onChange={(e) => setPassword(e.target.value)}
             required />
         </LabelInputContainer>
-
+        <div>
+          <div></div>
+        </div>
         <input
           type="checkbox"
           checked={showPassword}

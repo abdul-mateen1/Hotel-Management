@@ -4,7 +4,7 @@ import './App.css';
 import { Outlet } from "react-router-dom";
 import MainLayout from './layout/MainLayout';
 import HomePage from '@/components/public/HomePage';
-import Login from '@/components/public/Login';  
+import Login from '@/components/public/Login';
 import MultiForm from "@/components/public/MultiForm";
 
 import DashboardLayout from './layout/DashboardLayout';
@@ -12,6 +12,7 @@ import MainPage from "@/components/private/MainPage";
 import EmployeeForm from "@/components/private/EmployeeForm";
 import { AuthProvider } from './context/AuthContext';
 import CustomerDashboardCards from './components/private/CustomerDashboardCards';
+import FoodCentre from '@/components/private/FoodCentre';
 
 
 const ProtectedRoute = () => {
@@ -37,8 +38,8 @@ export default function App() {
             <Route path="/dashboard" element={<DashboardLayout />}>
               <Route index element={<CustomerDashboardCards />} />
             </Route>
-
             <Route path="/employee-form" element={<EmployeeForm />} />
+            <Route path="/food" element={<FoodCentre />} />
 
           </Route>
 
