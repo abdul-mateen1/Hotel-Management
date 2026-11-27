@@ -31,7 +31,7 @@ export default function SignupFormDemo() {
     setError('');
     try {
       const data = (await loginUser(credentials)).data;
-      console.log(data);
+      // console.log(data);
       localStorage.setItem("token", data.token);
       localStorage.setItem("role", data.roleId);
 

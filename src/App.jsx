@@ -13,6 +13,8 @@ import EmployeeForm from "@/components/private/EmployeeForm";
 import { AuthProvider } from './context/AuthContext';
 import CustomerDashboardCards from './components/private/CustomerDashboardCards';
 import FoodCentre from '@/components/private/FoodCentre';
+import FoodAddToCart from '@/components/private/FoodAddToCart';
+import PaginatedUsers from '@/components/private/PaginatedUsers';
 
 
 const ProtectedRoute = () => {
@@ -37,8 +39,9 @@ export default function App() {
 
             <Route path="/dashboard" element={<DashboardLayout />}>
               <Route index element={<CustomerDashboardCards />} />
+              <Route path="/dashboard/users" element={<PaginatedUsers />} />
+              <Route path="/dashboard/employee-form" element={<EmployeeForm />} />
             </Route>
-            <Route path="/employee-form" element={<EmployeeForm />} />
             <Route path="/food" element={<FoodCentre />} />
 
           </Route>

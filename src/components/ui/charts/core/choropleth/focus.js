@@ -1,0 +1,255 @@
+// Pointer-in-feature focus for geoShape (centroid points only, docs/reference/marks/geo.md): hit-tests the projected path topmost first, as the browser does for bklit's paths.
+// Keyboard order (bklit has none): west to east by spherical centroid longitude (north first on a tie); only features spanning >= 2 screen px when zoomed are stops.
+import { erase } from "../erased-types";
+import { geoCentroid, geoClipRectangle, geoPath } from "d3-geo";
+
+const STROKE_HIT_WIDTH = 0.5;
+
+const centroids = /* @__PURE__ */ new WeakMap();
+const centroidOf = datum => {
+  let found = centroids.get(datum);
+  if (found === undefined) {
+    found = geoCentroid(datum);
+    centroids.set(datum, found);
+  }
+  return found;
+};
+const westToEast = (left, right) => {
+  const [leftLon, leftLat] = centroidOf(left);
+  const [rightLon, rightLat] = centroidOf(right);
+  return leftLon - rightLon || rightLat - leftLat;
+};
+
+// A piece counts as visible when the feature's drawn shape, clipped to the visible area, spans at least this many screen px each way
+// (a sliver at the edge is no country a sighted user can see or hover).
+const MIN_VISIBLE_PX = 2;
+/** Whether two boxes overlap by at least `min` in both directions. */
+const overlaps = (ring, area, min) => Math.min(ring[2], area[2]) - Math.max(ring[0], area[0]) >= min && Math.min(ring[3], area[3]) - Math.max(ring[1], area[1]) >= min;
+
+// Projected path events reduced to one box per ring (moveTo starts a ring).
+const boxContext = boxes => {
+  let box = undefined;
+  return {
+    arc: () => undefined,
+    closePath: () => undefined,
+    lineTo: (x, y) => {
+      if (box === undefined) {return;}
+      box[0] = Math.min(box[0], x);
+      box[1] = Math.min(box[1], y);
+      box[2] = Math.max(box[2], x);
+      box[3] = Math.max(box[3], y);
+    },
+    moveTo: (x, y) => {
+      box = [x, y, x, y];
+      boxes.push(box);
+    },
+  };
+};
+
+// One stream pass per feature: the projected outline goes straight into a Path2D (hit tests) and one box per ring is kept, taken after d3's
+// antimeridian clipping (Russia's Chukotka, Fiji, the Aleutians yield separate boxes per map edge instead of one spanning the whole map).
+const projectOnce = (projection, datum) => {
+  const boxes = [];
+  // A server render has no Path2D (hit tests only run on the client): the stream still yields the ring boxes.
+  const path = typeof Path2D === "undefined" ? null : new Path2D();
+  const rings = boxContext(boxes);
+  geoPath(projection, erase({
+    arc: (x, y, r, start, end) => { path?.arc(x, y, r, start, end); },
+    closePath: () => { path?.closePath(); },
+    lineTo: (x, y) => { path?.lineTo(x, y); rings.lineTo(x, y); },
+    moveTo: (x, y) => { path?.moveTo(x, y); rings.moveTo(x, y); },
+  }))(datum);
+  return { path: boxes.length === 0 ? null : path, rings: boxes.filter((ring) => ring.every(Number.isFinite)) };
+};
+
+const boundsOf = rings => {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const ring of rings) {
+    x0 = Math.min(x0, ring[0]);
+    y0 = Math.min(y0, ring[1]);
+    x1 = Math.max(x1, ring[2]);
+    y1 = Math.max(y1, ring[3]);
+  }
+  return [x0, y0, x1, y1];
+};
+
+// The drawn pieces inside `area`: the projected polygon clipped to the rectangle by d3's own geoClipRectangle, one box per clipped ring.
+// A ring box can overlap the area while the shape itself misses it (Venezuela's box corner in the Europe view), so boxes only pre-filter.
+const clippedBoxes = (projection, area, datum) => {
+  const clip = geoClipRectangle(area[0], area[1], area[2], area[3]);
+  const boxes = [];
+  geoPath({ stream: (output) => projection.stream(clip(output)) }, erase(boxContext(boxes)))(datum);
+  return boxes.filter((ring) => ring.every(Number.isFinite));
+};
+
+const createGeoGeometry = holder => {
+  let cachedFor = undefined;
+  const cache = new Map();
+  const of = datum => {
+    const { projection } = holder;
+    if (!projection) {return undefined;}
+    if (cachedFor !== projection) {
+      cache.clear();
+      cachedFor = projection;
+    }
+    let found = cache.get(datum);
+    if (found === undefined) {
+      const { path, rings } = projectOnce(projection, datum);
+      found = { bounds: boundsOf(rings), path, rings };
+      cache.set(datum, found);
+    }
+    return found;
+  };
+  const view = () => {
+    const { chart, transform: { k, x, y } } = holder;
+    if (!chart) {return undefined;}
+    return [(chart.x - x) / k, (chart.y - y) / k, (chart.x + chart.width - x) / k, (chart.y + chart.height - y) / k];
+  };
+  // Clipped pieces per feature for the current view, recomputed when the projection or the zoom transform changes (a keypress walks
+  // every feature once per view; a held focus re-checks one feature per zoom frame).
+  let piecesFor = "";
+  let piecesProjection = undefined;
+  const pieceCache = new Map();
+  const pieces = datum => {
+    const geometry = of(datum);
+    const area = view();
+    const { projection, transform: { k } } = holder;
+    if (!geometry || !area || !projection) {return [];}
+    const key = area.join(",");
+    if (piecesFor !== key || piecesProjection !== projection) {
+      pieceCache.clear();
+      piecesFor = key;
+      piecesProjection = projection;
+    }
+    let found = pieceCache.get(datum);
+    if (found === undefined) {
+      const min = MIN_VISIBLE_PX / k;
+      found = geometry.rings.some((ring) => overlaps(ring, area, min))
+        ? clippedBoxes(projection, area, datum).filter((piece) => piece[2] - piece[0] >= min && piece[3] - piece[1] >= min)
+        : [];
+      pieceCache.set(datum, found);
+    }
+    return found;
+  };
+  const visible = datum => pieces(datum).length > 0;
+  const visibleCenter = datum => {
+    let best = undefined;
+    let bestArea = -1;
+    for (const [x0, y0, x1, y1] of pieces(datum)) {
+      const size = (x1 - x0) * (y1 - y0);
+      if (size > bestArea) {
+        bestArea = size;
+        best = [(x0 + x1) / 2, (y0 + y1) / 2];
+      }
+    }
+    return best;
+  };
+  let warmJob = 0;
+  const warm = data => {
+    if (typeof window === "undefined") {return;}
+    const idle = window.requestIdleCallback ?? ((run) => window.setTimeout(run, 1));
+    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    cancel(warmJob);
+    let next = 0;
+    // In slices, each within the idle period it was given (a slice always does at least one feature).
+    const slice = deadline => {
+      do {
+        const datum = data[next];
+        if (datum === undefined) {return;}
+        of(datum);
+        next += 1;
+      } while (deadline === undefined || deadline.timeRemaining() > 1);
+      warmJob = idle(slice, { timeout: 1000 });
+    };
+    warmJob = idle(slice, { timeout: 1000 });
+  };
+  return { of, view, visible, visibleCenter, warm };
+};
+
+const createGeoContainmentFocus = (markId, holder, geometry) => {
+  // Hit testing on the projected path (canvas fill/stroke test), matching SVG pointer-events on the painted path.
+  const probe = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
+  // bklit's hide delay: the feature the pointer last left for nothing, and the timer that lets it go.
+  let graced = null;
+  let graceTimer;
+  const endGrace = () => {
+    clearTimeout(graceTimer);
+    graceTimer = undefined;
+  };
+  // `resolve` runs on every pointer move over one rendered list, so the filtered list is kept per list.
+  const owned = new WeakMap();
+  const own = points => {
+    let found = owned.get(points);
+    if (found === undefined) {
+      found = points.filter((point) => point.markId === markId);
+      owned.set(points, found);
+    }
+    return found;
+  };
+  return {
+    group: (_points, context) => [context.point],
+    // Stops: the features with a projected piece inside the visible area (every drawn feature when unzoomed), west to east.
+    navigation: (points) => own(points).filter((point) => geometry.visible(point.datum)).toSorted((left, right) => westToEast(left.datum, right.datum)),
+    resolve: (points, position) => {
+      const { projection, transform, hoverable } = holder;
+      const at = holder.pointer?.() ?? position;
+      const x = (at.x - transform.x) / transform.k;
+      const y = (at.y - transform.y) / transform.k;
+      const lonLat = projection?.invert?.([x, y]);
+      if (!projection || !lonLat || !Number.isFinite(lonLat[0]) || !Number.isFinite(lonLat[1])) {return [];}
+      // The rendered scene's points, not the presented ones: a parked pointer must open the tooltip once the entrance ends (choropleth-feature.tsx:201).
+      // SAFETY: renderedPoints is the renderer's presented list of this chart's own points.
+      const rendered = () => erase(holder.renderedPoints);
+      const hits = point => {
+        const feature = geometry.of(point.datum);
+        if (feature === undefined) {
+          return false;
+        }
+        const [x0, y0, x1, y1] = feature.bounds;
+        if (x < x0 || x > x1 || y < y0 || y > y1) {
+          return false;
+        }
+        const { path } = feature;
+        if (path === null || probe === null) {
+          return false;
+        }
+        probe.lineWidth = STROKE_HIT_WIDTH;
+        return probe.isPointInPath(path, x, y) || probe.isPointInStroke(path, x, y);
+      };
+      // Topmost first: the last painted feature wins, as the browser picks for overlapping SVG paths.
+      const found = own(rendered() ?? points).findLast(hits);
+      const hit = found === undefined || (hoverable !== undefined && !hoverable(found.datumIndex)) ? undefined : found;
+      if (hit !== undefined) {
+        endGrace();
+        graced = hit;
+        return [hit];
+      }
+      // Off every feature: the one just left stays for `hideDelay` ms (bklit's delayed tooltip data), then goes unless a feature took over.
+      const delay = holder.hideDelay ?? 0;
+      if (graced === null || delay <= 0) {return [];}
+      if (graceTimer === undefined) {
+        graceTimer = setTimeout(() => {
+          graceTimer = undefined;
+          graced = null;
+          holder.graceEnded?.();
+        }, delay);
+      }
+      return [graced];
+    },
+  };
+};
+
+/** The feature under a base-space point (topmost first), or undefined: what a click picks. */
+const pickFeature = (points, markId, geometry, x, y, probe) => {
+  if (probe === null) {return undefined;}
+  probe.lineWidth = STROKE_HIT_WIDTH;
+  return points.findLast((point) => {
+    if (point.markId !== markId) {return false;}
+    const feature = geometry.of(point.datum);
+    if (feature === undefined || feature.path === null) {return false;}
+    const [x0, y0, x1, y1] = feature.bounds;
+    return x >= x0 && x <= x1 && y >= y0 && y <= y1 && (probe.isPointInPath(feature.path, x, y) || probe.isPointInStroke(feature.path, x, y));
+  });
+};
+
+export { centroidOf, createGeoContainmentFocus, createGeoGeometry, pickFeature };

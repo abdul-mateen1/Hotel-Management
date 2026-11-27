@@ -8,6 +8,9 @@ import Croissant from "@/assets/croissant.jpg";
 import Burger from "@/assets/burger.jpg";
 import { StickyBanner } from "../ui/sticky-banner";
 
+import { useState } from 'react';
+import FoodAddToCart from '@/components/private/FoodAddToCart';
+
 const FOOD_ITEMS = [
   { id: 1, category: "Main Course", name: "Biryani", price: "$16.00", image: Biryani },
   { id: 2, category: "Breakfast", name: "Bread", price: "$21.15", image: Bread },
@@ -19,7 +22,20 @@ const FOOD_ITEMS = [
   { id: 8, category: "Main Course", name: "Burger", price: "$18.40", image: Burger },
 ];
 
+
+
 export default function FoodCentre() {
+
+  const closeModal = () => setSelectedItem(null);
+
+  const handleConfirmOrder = () => {
+    if (!selectedItem) return;
+    onOrderItem?.(selectedItem);
+    closeModal();
+  };
+  
+  const [selectedItem, setSelectedItem] = useState(null);
+
   return (
     <section className="text-gray-600 body-font">
       <StickyBanner className="bg-linear-to-b from-orange-500 to-orange-600">
@@ -35,7 +51,13 @@ export default function FoodCentre() {
         <div className="flex flex-wrap -m-4">
           {FOOD_ITEMS.map((item) => (
             <div key={item.id} className="lg:w-1/4 md:w-1/2 p-4 w-full">
-              <a className="block relative h-48 rounded overflow-hidden hover:cursor-pointer">
+              <a
+                href={`#food-${item.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setSelectedItem(item);
+                }}
+                className="block relative h-48 rounded overflow-hidden hover:cursor-pointer">
                 <img
                   alt={item.name}
                   loading="lazy"
@@ -57,6 +79,17 @@ export default function FoodCentre() {
           ))}
         </div>
       </div>
+      {selectedItem && (
+        <FoodAddToCart
+          id={selectedItem.id}
+          category={selectedItem.category}
+          name={selectedItem.name}
+          price={selectedItem.price}
+          image={selectedItem.image}
+          onClose={() => setSelectedItem(null)}
+        />
+      )
+      }
     </section>
   );
 }

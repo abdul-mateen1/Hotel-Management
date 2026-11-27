@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createUser } from '../../services/userService';
+import {StickyBanner}  from '@/components/ui/sticky-banner';
 
 export function EmployeeForm() {
     const navigate = useNavigate();
@@ -25,8 +26,8 @@ export function EmployeeForm() {
         { id: 6, name: "Guest" },
     ];
     const accType = [
-        {id:1, name:"Staff"},
-        {id:2, name:"Guest"}
+        { id: 1, name: "Staff" },
+        { id: 2, name: "Guest" }
     ]
 
     function handleChange(e) {
@@ -58,13 +59,13 @@ export function EmployeeForm() {
         navigate("/dashboard");
     }
     const inputClass =
-        "w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-2.5 text-gray-800 outline-none transition focus:border-[#800020] focus:ring-2 focus:ring-[#800020]/20";
+        "w-full rounded-lg border border-gray-800 bg-[#1c1c1c]] px-4 py-2.5 text-black outline-none transition focus:border-orange-700 focus:ring-2 focus:ring-orange-600/20";
 
-    const labelClass = "mb-1.5 block text-sm font-medium text-gray-700";
+    const labelClass = "mb-1.5 block text-sm font-medium text-gray-800";
 
     return (
         <div className="mx-auto w-full max-w-2xl rounded-xl border border-gray-200 bg-white shadow-xl">
-            <div className="rounded-t-xl bg-[#800020] px-6 py-5">
+            <div className="rounded-t-xl bg-orange-600 px-6 py-5">
                 <h2 className="text-xl font-semibold text-white">
                     Create New User
                 </h2>
@@ -116,7 +117,7 @@ export function EmployeeForm() {
                 </div>
                 <div>
                     <label htmlFor="email" className={labelClass}>
-                        Email Address
+                        Email Address <span className="text-red-500">*</span>
                     </label>
                     <input
                         id="email"
@@ -132,7 +133,7 @@ export function EmployeeForm() {
 
                 <div>
                     <label htmlFor="password" className={labelClass}>
-                        Password
+                        Password <span className="text-red-500">*</span>
                     </label>
                     <input
                         id="password"
@@ -149,7 +150,7 @@ export function EmployeeForm() {
 
                 <div>
                     <label htmlFor="roleId" className={labelClass}>
-                        User Role
+                        User Role <span className="text-red-500">*</span>
                     </label>
                     <select
                         id="roleId"
@@ -169,7 +170,7 @@ export function EmployeeForm() {
                 </div>
                 <div>
                     <label htmlFor="accountType" className={labelClass}>
-                        Account Type
+                        Account Type <span className="text-red-500">*</span>
                     </label>
                     <select
                         id="accountType"
@@ -192,14 +193,14 @@ export function EmployeeForm() {
                     <button
                         type="button"
                         onClick={onCancel}
-                        className="rounded-lg border border-gray-300 px-6 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200"
+                        className="rounded-lg border border-gray-300 px-6 py-2.5 text-sm font-medium text-black transition hover:bg-gray-50  focus:outline-none focus:ring-2 focus:ring-gray-200"
                     >
                         Cancel
                     </button>
 
                     <button
                         type="submit"
-                        className="rounded-lg bg-[#800020] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#600018] focus:outline-none focus:ring-2 focus:ring-[#800020]/30 focus:ring-offset-2"
+                        className="rounded-lg bg-orange-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-500 focus:outline-none focus:ring-2 focus:ring-[#800020]/30 focus:ring-offset-2"
                     >
                         Create User
                     </button>
@@ -225,8 +226,13 @@ export default function App() {
 
     return (
         // The background and centering utilities are applied here
-        <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 font-sans">
-
+        <div className="min-h-screen bg-[#1c1c1c] flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 font-sans">
+            <StickyBanner className="bg-linear-to-b from-blue-400 to-blue-500">
+                <p className="mx-0 max-w-[90%] text-white drop-shadow-md">
+                    <span className="text-red-600">*</span> {" indicates important fields. Carefully fill the form. "}
+                    
+                </p>
+            </StickyBanner>
             {/* Optional: A simulated header or toast message area */}
             {statusMessage && (
                 <div className="fixed top-6 bg-white border border-gray-200 shadow-lg rounded-lg px-6 py-3 text-sm font-medium text-gray-800 z-50 animate-fade-in-down">
