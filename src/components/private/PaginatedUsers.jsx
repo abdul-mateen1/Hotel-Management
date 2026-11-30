@@ -1,11 +1,8 @@
 import React, { useState, useEffect, useCallback } from "react";
-import {
-  getPaginatedUsers,
-  updateUserById,
-  deleteUserById,
-} from '@/services/userService';
+import { getPaginatedUsers, getUserById, updateUserById, deleteUserById } from '@/services/userService';
+import {getRoles } from '@/services/rolesService';
 // import { createProjectAssignment, getRoomType } from "@/services/roomService";
- 
+
 const ROLE_LABELS = {
   1: "User",
   2: "Developer",
@@ -20,87 +17,104 @@ const PaginatedUsers = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [roles, setRoles] = useState([]);
 
-  // Query parameters matching C# [FromQuery] int page, int pageSize, string? search
-  const [page, setPage] = useState(1);
+  // Query parameters matching C# [FromQuery] int pageNumber, int pageSize, string? search
+  const [pageNumber, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  // const [debouncedSearch, setDebouncedSearch] = useState("");
 
   // Modals for Update & Delete
   const [editingUser, setEditingUser] = useState(null);
   const [deletingUser, setDeletingUser] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
-  const [assigningUserInProject, setAssigningUserInProject] = useState(null);
 
-  const [projectAssignment, setProjectAssignment] = useState(
-    {
-      projectId: '',
-      userId: ''
-    }
-  );
+  // const [assigningUserInProject, setAssigningUserInProject] = useState(null);
+
+  // const [projectAssignment, setProjectAssignment] = useState(
+  //   {
+  //     projectId: '',
+  //     userId: ''
+  //   }
+  // );
   const handleAssignClick = (user) => {
     console.log("Selected user:", user);
 
-    setAssigningUserInProject(user);
+    // setAssigningUserInProject(user);
 
 
-    setProjectAssignment({
-      projectId: '',
-      userId: user.id
-    });
+    // setProjectAssignment({
+    //   projectId: '',
+    //   userId: user.id
+    // });
   };
-  const handleAssignSubmit = async (e) => {
-    e.preventDefault();
+  // const handleAssignSubmit = async (e) => {
+  //   e.preventDefault();
 
-    console.log("Payload:", projectAssignment);
+  //   console.log("Payload:", projectAssignment);
 
-    // try {
-    //   setActionLoading(true);
+  // try {
+  //   setActionLoading(true);
 
-    //   await createProjectAssignment({
-    //     projectId: Number(projectAssignment.projectId),
-    //     userId: Number(projectAssignment.userId)
-    //   });
+  //   await createProjectAssignment({
+  //     projectId: Number(projectAssignment.projectId),
+  //     userId: Number(projectAssignment.userId)
+  //   });
 
-    //   setAssigningUserInProject(null);
-    //   setProjectAssignment({ projectId: '', userId: '' });
+  //   setAssigningUserInProject(null);
+  //   setProjectAssignment({ projectId: '', userId: '' });
 
-    //   alert("User assigned successfully!");
-    // } catch (error) {
-    //   console.error("Assignment failed:", error.response?.data || error);
-    // } finally {
-    //   setActionLoading(false);
-    // }
-  };
-  const [projectOptionsList, setProjecOtpionsList] = useState([]);
-  useEffect(() => {
-    const fetchProjects = async () => {
-      try {
-        const response = await getAllProjects();
-        setProjecOtpionsList(response.data);
-      } catch (error) {
-        console.error("Error fetching projects :", error);
-      }
-    }
-    fetchProjects();
-  }, []);
+  //   alert("User assigned successfully!");
+  // } catch (error) {
+  //   console.error("Assignment failed:", error.response?.data || error);
+  // } finally {
+  //   setActionLoading(false);
+  // }
+  // };
+  // const [projectOptionsList, setProjecOtpionsList] = useState([]);
+  // useEffect(() => {
+  //   const fetchProjects = async () => {
+  //     try {
+  //       const response = await getAllProjects();
+  //       setProjecOtpionsList(response.data);
+  //     } catch (error) {
+  //       console.error("Error fetching projects :", error);
+  //     }
+  //   }
+  //   fetchProjects();
+  // }, []);
   // Debounce search by 400ms
+  // useEffect(() => {
+  //   const timer = setTimeout(() => {
+  //     setDebouncedSearch(searchInput);
+  //     setPage(1);
+  //   }, 400);
+  //   return () => clearTimeout(timer);
+  // }, [searchInput]);
+
+  // Fetch Roles from the backend
+  const fetchRoles = async () => {
+    try{
+      const response = await getRoles();
+      setRoles(response.data);
+    }catch(error){
+      console.error("Failed to fetch the roles, ", error);
+    }
+  }
+
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput);
-      setPage(1);
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [searchInput]);
+    fetchRoles(); 
+  }, []);
+
 
   // Fetch paginated users from backend
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await getPaginatedUsers(page, pageSize, debouncedSearch);
+      const res = await getPaginatedUsers(pageNumber, pageSize); // an additional field is -> debouncedSearch
 
       // Safely handle whether getPaginatedUsers returns `response.data` or full Axios `response`
       const payload = Array.isArray(res?.data) ? res : res?.data || res;
@@ -117,7 +131,7 @@ const PaginatedUsers = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, debouncedSearch]);
+  }, [pageNumber, pageSize]);
 
   useEffect(() => {
     fetchUsers();
@@ -136,7 +150,7 @@ const PaginatedUsers = () => {
         lastName: editingUser.lastName,
         email: editingUser.email,
         roleId: Number(editingUser.roleId),
-        isActive: Boolean(editingUser.isActive),
+        accountType: editingUser.accountType
       });
       setEditingUser(null);
       fetchUsers();
@@ -156,8 +170,8 @@ const PaginatedUsers = () => {
       await deleteUserById(deletingUser.id);
       setDeletingUser(null);
 
-      // Step back a page if we just deleted the last row on the current page
-      if (users.length === 1 && page > 1) {
+      // Step back a pageNumber if we just deleted the last row on the current pageNumber
+      if (users.length === 1 && pageNumber > 1) {
         setPage((prev) => prev - 1);
       } else {
         fetchUsers();
@@ -169,11 +183,11 @@ const PaginatedUsers = () => {
     }
   };
 
-  // Calculate visible page numbers
+  // Calculate visible pageNumber numbers
   const getPageNumbers = () => {
     const pages = [];
     const maxVisible = 5;
-    let start = Math.max(1, page - Math.floor(maxVisible / 2));
+    let start = Math.max(1, pageNumber - Math.floor(maxVisible / 2));
     let end = Math.min(totalPages, start + maxVisible - 1);
 
     if (end - start + 1 < maxVisible) {
@@ -186,8 +200,8 @@ const PaginatedUsers = () => {
     return pages;
   };
 
-  const startRecord = totalRecords === 0 ? 0 : (page - 1) * pageSize + 1;
-  const endRecord = Math.min(page * pageSize, totalRecords);
+  const startRecord = totalRecords === 0 ? 0 : (pageNumber - 1) * pageSize + 1;
+  const endRecord = Math.min(pageNumber * pageSize, totalRecords);
 
   // Reusable Pagination Bar (Rendered at Top and Bottom of Table)
   const PaginationBar = ({ position }) => (
@@ -198,14 +212,14 @@ const PaginatedUsers = () => {
       <div className="text-sm text-gray-600">
         Showing <span className="font-semibold text-gray-900">{startRecord}</span>{" "}
         to <span className="font-semibold text-gray-900">{endRecord}</span> of{" "}
-        <span className="font-semibold text-[#4D1821]">{totalRecords}</span>{" "}
+        <span className="font-semibold text-orange-500">{totalRecords}</span>{" "}
         users
       </div>
 
       <div className="flex items-center gap-1 flex-wrap justify-center">
         <button
           onClick={() => setPage(1)}
-          disabled={page === 1 || loading}
+          disabled={pageNumber === 1 || loading}
           className="px-2.5 py-1.5 text-xs font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
         >
           First
@@ -213,7 +227,7 @@ const PaginatedUsers = () => {
 
         <button
           onClick={() => setPage((p) => Math.max(1, p - 1))}
-          disabled={page === 1 || loading}
+          disabled={pageNumber === 1 || loading}
           className="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
         >
           Prev
@@ -224,8 +238,8 @@ const PaginatedUsers = () => {
             key={pageNum}
             onClick={() => setPage(pageNum)}
             disabled={loading}
-            className={`min-w-[34px] px-2.5 py-1.5 text-xs font-semibold rounded-md border transition ${page === pageNum
-              ? "bg-[#4D1821] text-white border-[#4D1821] shadow-sm"
+            className={`min-w-[34px] px-2.5 py-1.5 text-xs font-semibold rounded-md border transition ${pageNumber === pageNum
+              ? "bg-orange-500 text-white border-orange-500 shadow-sm"
               : "bg-white text-gray-700 border-gray-300 hover:bg-gray-100"
               }`}
           >
@@ -235,7 +249,7 @@ const PaginatedUsers = () => {
 
         <button
           onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-          disabled={page === totalPages || loading}
+          disabled={pageNumber === totalPages || loading}
           className="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
         >
           Next
@@ -243,7 +257,7 @@ const PaginatedUsers = () => {
 
         <button
           onClick={() => setPage(totalPages)}
-          disabled={page === totalPages || loading}
+          disabled={pageNumber === totalPages || loading}
           className="px-2.5 py-1.5 text-xs font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
         >
           Last
@@ -254,7 +268,7 @@ const PaginatedUsers = () => {
 
   return (
     <div className="w-full bg-gray-50 min-h-full p-4 sm:p-6 text-gray-800">
-      {/* 1. Search Bar & Page Size Controls */}
+      {/* 1. Search Bar & pageNumber Size Controls */}
       <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">
           <input
@@ -262,7 +276,7 @@ const PaginatedUsers = () => {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search by first name, last name, or email..."
-            className="w-full pl-10 pr-9 py-2 text-sm bg-gray-50 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#4D1821] focus:border-[#4D1821] transition"
+            className="w-full pl-10 pr-9 py-2 text-sm bg-gray-50 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition"
           />
           <svg
             className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"
@@ -290,7 +304,7 @@ const PaginatedUsers = () => {
         <div className="flex items-center justify-between sm:justify-end gap-3">
           <div className="flex items-center gap-2 text-sm text-gray-600">
             <label htmlFor="pageSize" className="whitespace-nowrap">
-              Rows per page:
+              Rows per pageNumber:
             </label>
             <select
               id="pageSize"
@@ -299,7 +313,7 @@ const PaginatedUsers = () => {
                 setPageSize(Number(e.target.value));
                 setPage(1);
               }}
-              className="bg-gray-50 border border-gray-300 text-gray-800 text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#4D1821]"
+              className="bg-gray-50 border border-gray-300 text-gray-800 text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-orange-500"
             >
               <option value={5}>5</option>
               <option value={10}>10</option>
@@ -311,7 +325,7 @@ const PaginatedUsers = () => {
           <button
             onClick={fetchUsers}
             disabled={loading}
-            className="px-3.5 py-2 text-xs font-medium rounded-lg bg-[#4D1821] text-white hover:bg-[#3a1219] transition disabled:opacity-50"
+            className="px-3.5 py-2 text-xs font-medium rounded-lg bg-orange-500 text-white hover:bg-orange-600 transition disabled:opacity-50"
           >
             {loading ? "Loading..." : "Refresh"}
           </button>
@@ -340,7 +354,7 @@ const PaginatedUsers = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#4D1821] text-white text-xs uppercase tracking-wider">
+              <tr className="bg-orange-500 text-white text-xs uppercase tracking-wider">
                 <th className="py-3.5 px-4 font-semibold">ID</th>
                 <th className="py-3.5 px-4 font-semibold">First Name</th>
                 <th className="py-3.5 px-4 font-semibold">Last Name</th>
@@ -391,11 +405,11 @@ const PaginatedUsers = () => {
               ) : (
                 users.map((user) => (
                   <tr
-                    key={user.id}
+                    key={user.userId}
                     className="hover:bg-gray-50 transition-colors"
                   >
                     <td className="py-3.5 px-4 font-semibold text-gray-700 whitespace-nowrap">
-                      #{user.id}
+                      #{user.userId}
                     </td>
 
                     <td className="py-3.5 px-4 font-medium text-gray-900 capitalize whitespace-nowrap">
@@ -411,8 +425,8 @@ const PaginatedUsers = () => {
                     </td>
 
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-[#4D1821] border border-gray-300">
-                        {ROLE_LABELS[user.roleId] || `Role #${user.roleId}`}
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-orange-500 border border-gray-300">
+                        {roles.find(role => role.roleId === user.roleId)?.roleName || "Unknown"}
                       </span>
                     </td>
 
@@ -436,7 +450,7 @@ const PaginatedUsers = () => {
                       <div className="inline-flex items-center gap-2">
                         <button
                           onClick={() => setEditingUser({ ...user })}
-                          className="px-3 py-1.5 text-xs font-medium rounded-md bg-[#4D1821] text-white hover:bg-[#3a1219] transition shadow-sm"
+                          className="px-3 py-1.5 text-xs font-medium rounded-md bg-orange-500 text-white hover:bg-orange-600 transition shadow-sm"
                         >
                           Update
                         </button>
@@ -447,7 +461,7 @@ const PaginatedUsers = () => {
                           Delete
                         </button>
                         <button
-                          onClick={() => handleAssignClick(user)} className="px-3 py-1.5 text-xs font-medium rounded-md bg-[#4D1821] text-white border border-gray-300 hover:bg-[#3a1219]  transition"
+                          onClick={() => handleAssignClick(user)} className="px-3 py-1.5 text-xs font-medium rounded-md bg-orange-500 text-white border border-gray-300 hover:bg-orange-600  transition"
                         >
                           Assign
                         </button>
@@ -468,7 +482,7 @@ const PaginatedUsers = () => {
       {editingUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4">
           <div className="bg-white rounded-xl max-w-md w-full border border-gray-200 shadow-xl overflow-hidden">
-            <div className="bg-[#4D1821] px-5 py-4 flex items-center justify-between text-white">
+            <div className="bg-orange-500 px-5 py-4 flex items-center justify-between text-white">
               <h3 className="font-semibold text-base">
                 Update User #{editingUser.id}
               </h3>
@@ -496,7 +510,7 @@ const PaginatedUsers = () => {
                         firstName: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4D1821]"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
 
@@ -514,7 +528,7 @@ const PaginatedUsers = () => {
                         lastName: e.target.value,
                       })
                     }
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4D1821]"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
               </div>
@@ -530,7 +544,7 @@ const PaginatedUsers = () => {
                   onChange={(e) =>
                     setEditingUser({ ...editingUser, email: e.target.value })
                   }
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4D1821]"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
@@ -547,12 +561,17 @@ const PaginatedUsers = () => {
                         roleId: Number(e.target.value),
                       })
                     }
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#4D1821]"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
-                    <option value={1}>{ROLE_LABELS[1]}</option>
-                    <option value={2}>{ROLE_LABELS[2]}</option>
-                    <option value={3}>{ROLE_LABELS[3]}</option>
-                    <option value={4}>{ROLE_LABELS[4]}</option>
+                    <option value="" >Select Role</option>
+                    {
+                      roles.map((role)=>(
+                        <option key={role.roleId} value={role.roleId}>
+                          {role.roleName}
+                        </option>
+                      ))
+                    }
+                    
                   </select>
                 </div>
 
@@ -568,7 +587,7 @@ const PaginatedUsers = () => {
                         isActive: e.target.value === "true",
                       })
                     }
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#4D1821]"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                   >
                     <option value="true">Active</option>
                     <option value="false">Inactive</option>
@@ -587,7 +606,7 @@ const PaginatedUsers = () => {
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 text-xs font-medium rounded-lg bg-[#4D1821] text-white hover:bg-[#3a1219] disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-medium rounded-lg bg-orange-500 text-white hover:bg-orange-600 disabled:opacity-50"
                 >
                   {actionLoading ? "Saving..." : "Save Changes"}
                 </button>
@@ -597,13 +616,13 @@ const PaginatedUsers = () => {
         </div>
       )}
       {/* Assign Projects to Users */}
-      {assigningUserInProject && (
+      {/* {assigningUserInProject && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4">
 
-          <div className="bg-white rounded-xl max-w-md w-full border border-gray-200 shadow-xl overflow-hidden">
+          <div className="bg-white rounded-xl max-w-md w-full border border-gray-200 shadow-xl overflow-hidden"> */}
 
-            {/* Modal Header */}
-            <div className="bg-[#4D1821] px-5 py-4 flex items-center justify-between text-white">
+      {/* Modal Header */}
+      {/* <div className="bg-orange-500 px-5 py-4 flex items-center justify-between text-white">
               <h3 className="font-semibold text-base">
                 Assign User #{assigningUserInProject.id} to Project
               </h3>
@@ -614,11 +633,11 @@ const PaginatedUsers = () => {
               >
                 ✕
               </button>
-            </div>
+            </div> */}
 
-            {/* Assignment Form */}
-            <form onSubmit={handleAssignSubmit} className="p-5 space-y-4">
-
+      {/* Assignment Form */}
+      {/* <form onSubmit={handleAssignSubmit} className="p-5 space-y-4"> */}
+      {/* 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Select Project <span className="text-red-500">*</span>
@@ -636,7 +655,7 @@ const PaginatedUsers = () => {
                         : Number(e.target.value),
                     })
                   }
-                  className="w-full px-4 py-2 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#4D1821]"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
                   <option value="">Select Project</option>
 
@@ -649,10 +668,10 @@ const PaginatedUsers = () => {
                     </option>
                   ))}
                 </select>
-              </div>
+              </div> */}
 
-              {/* Footer Buttons */}
-              <div className="flex justify-end gap-2 pt-3 border-t border-gray-200">
+      {/* Footer Buttons */}
+      {/* <div className="flex justify-end gap-2 pt-3 border-t border-gray-200">
 
                 <button
                   type="button"
@@ -665,7 +684,7 @@ const PaginatedUsers = () => {
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-4 py-2 text-xs font-medium rounded-lg bg-[#4D1821] text-white hover:bg-[#3a1219] disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-medium rounded-lg bg-orange-500 text-white hover:bg-orange-600 disabled:opacity-50"
                 >
                   {actionLoading ? "Assigning..." : "Assign User"}
                 </button>
@@ -674,7 +693,7 @@ const PaginatedUsers = () => {
             </form>
           </div>
         </div>
-      )}
+      )} */}
 
       {/* 4. Delete Confirmation Modal */}
       {deletingUser && (
@@ -683,7 +702,7 @@ const PaginatedUsers = () => {
             <h3 className="text-base font-bold text-gray-900">Delete User</h3>
             <p className="text-sm text-gray-600 mt-2">
               Are you sure you want to delete{" "}
-              <span className="font-semibold text-[#4D1821] capitalize">
+              <span className="font-semibold text-orange-500 capitalize">
                 {deletingUser.firstName} {deletingUser.lastName}
               </span>{" "}
               ({deletingUser.email})?
@@ -701,7 +720,7 @@ const PaginatedUsers = () => {
                 type="button"
                 onClick={handleDeleteConfirm}
                 disabled={actionLoading}
-                className="px-4 py-2 text-xs font-medium rounded-lg bg-[#4D1821] text-white hover:bg-red-700 disabled:opacity-50"
+                className="px-4 py-2 text-xs font-medium rounded-lg bg-orange-500 text-white hover:bg-red-700 disabled:opacity-50"
               >
                 {actionLoading ? "Deleting..." : "Confirm Delete"}
               </button>

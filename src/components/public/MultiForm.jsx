@@ -30,6 +30,8 @@ import {
 
 import DateCalender from '@/components/common/DateCalender';
 import { getRoomType } from '@/services/roomService';
+import { createUser } from '@/services/userService';
+import {createGuests} from '@/services/guestService';
 
 export default function MultiForm() {
 
@@ -40,6 +42,8 @@ export default function MultiForm() {
         lastName: "",
         email: "",
         password: "",
+        roleId: 0,
+
     });
     const [personalData, setpersonalData] = useState({
         firstName: sessionStorage.getItem("firstName") || "",
@@ -63,7 +67,7 @@ export default function MultiForm() {
     const [selectedRoomType, setSelectedRoomType] = useState("");
     const [isLoadingRoomTypes, setIsLoadingRoomTypes] = useState(false);
     const [price, setPrice] = useState("");
-    
+
     const [reservationDataforPostApi, setReservationDataForPostApi] = useState({
 
     });
@@ -147,6 +151,14 @@ export default function MultiForm() {
         // { id: 4, label: "STEP 4" },
     ];
 
+    async function handleSubmit(e) {
+        e.prevent.default();
+        try {
+            await createUser(employeeFormData);
+        } catch (e) {
+            setErrorMsg(e.response?.data?.message || "Failed to generate a new User.");
+        }
+    }
     const goToStep = (stepNumber) => {
 
         if (stepNumber > activeStep) {
@@ -757,7 +769,7 @@ export default function MultiForm() {
 
                                     <button
                                         type="button"
-                                        onClick={handleNext}
+                                        onClick={handleSubmit}
                                         className="rounded-lg bg-orange-500 hover:bg-orange-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:border-white focus:outline-none focus:ring-2 focus:ring-[#800020]/30 focus:ring-offset-2"
                                     >
                                         Next
