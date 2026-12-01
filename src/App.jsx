@@ -15,6 +15,7 @@ import CustomerDashboardCards from './components/private/CustomerDashboardCards'
 import FoodCentre from '@/components/private/FoodCentre';
 import FoodAddToCart from '@/components/private/FoodAddToCart';
 import PaginatedUsers from '@/components/private/PaginatedUsers';
+import AI from  '@/components/private/AI';
 
 
 const ProtectedRoute = () => {
@@ -41,6 +42,8 @@ export default function App() {
               <Route index element={<CustomerDashboardCards />} />
               <Route path="/dashboard/users" element={<PaginatedUsers />} />
               <Route path="/dashboard/employee-form" element={<EmployeeForm />} />
+              <Route path="/dashboard/ai" element={<AI />} />
+              
             </Route>
             <Route path="/food" element={<FoodCentre />} />
 
