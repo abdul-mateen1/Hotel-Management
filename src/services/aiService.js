@@ -1,7 +1,16 @@
 import api from './api';
 
 export const createAIChat = (aiData) => api.post("AI/chat", aiData);
-export const getAI = () => api.get("AI");
+
+//paginated ai responses
+export const getAI = (pageNumber = 1 , pageSize = 20) => 
+    api.get("AI", {
+        params: {
+            pageNumber, 
+            pageSize
+        }
+    });
+
 export const getAIByConversationId = (conversationId) => api.get(`AI/conversations/${conversationId}`);
 
 

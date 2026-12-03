@@ -1,5 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
-import {getAIByConversationId} from '@/services/aiService';
+import React, { useState, useRef, useEffect } from "react";
+
+import {
+  createAIChat,
+  getAIByConversationId,
+} from "@/services/aiService";
+
 import {
   Sparkles,
   Send,
@@ -43,27 +48,27 @@ const SUGGESTION_CARDS = [
   },
 ];
 
-const getMockResponse = (userText) => {
-  const query = userText.toLowerCase();
+// const getMockResponse = (userText) => {
+//   const query = userText.toLowerCase();
 
-  if (query.includes('room') || query.includes('occupancy') || query.includes('housekeeping')) {
-    return `Here is the current room status overview:\n\n• Occupied: 78 rooms (82% occupancy)\n• Available & Clean: 12 rooms (8 Deluxe, 4 Executive Suites)\n• Pending Housekeeping: 5 rooms (Priority turnover for 2:00 PM check-ins)\n\nWould you like me to prioritize housekeeping for the Executive Suites first?`;
-  }
+//   if (query.includes('room') || query.includes('occupancy') || query.includes('housekeeping')) {
+//     return `Here is the current room status overview:\n\n• Occupied: 78 rooms (82% occupancy)\n• Available & Clean: 12 rooms (8 Deluxe, 4 Executive Suites)\n• Pending Housekeeping: 5 rooms (Priority turnover for 2:00 PM check-ins)\n\nWould you like me to prioritize housekeeping for the Executive Suites first?`;
+//   }
 
-  if (query.includes('reservation') || query.includes('check-in') || query.includes('check-out')) {
-    return `Today's Reservation Schedule:\n\n• Expected Check-ins: 14 guests (4 VIP arrivals)\n• Completed Check-ins: 6 guests\n• Expected Check-outs: 11 guests (2 late check-out requests approved until 1:00 PM)\n\nAll pre-arrival room assignments have been verified.`;
-  }
+//   if (query.includes('reservation') || query.includes('check-in') || query.includes('check-out')) {
+//     return `Today's Reservation Schedule:\n\n• Expected Check-ins: 14 guests (4 VIP arrivals)\n• Completed Check-ins: 6 guests\n• Expected Check-outs: 11 guests (2 late check-out requests approved until 1:00 PM)\n\nAll pre-arrival room assignments have been verified.`;
+//   }
 
-  if (query.includes('operation') || query.includes('maintenance') || query.includes('service')) {
-    return `Active Daily Operations Summary:\n\n• Maintenance: 2 open tickets (HVAC filter check in Room 304, smart lock battery in Room 512)\n• Food & Dining: 3 active in-room dining orders currently in preparation\n• Front Desk: Peak check-in traffic expected between 2:00 PM and 4:30 PM\n\nLet me know if you want to assign a technician to Room 304.`;
-  }
+//   if (query.includes('operation') || query.includes('maintenance') || query.includes('service')) {
+//     return `Active Daily Operations Summary:\n\n• Maintenance: 2 open tickets (HVAC filter check in Room 304, smart lock battery in Room 512)\n• Food & Dining: 3 active in-room dining orders currently in preparation\n• Front Desk: Peak check-in traffic expected between 2:00 PM and 4:30 PM\n\nLet me know if you want to assign a technician to Room 304.`;
+//   }
 
-  if (query.includes('report') || query.includes('insight') || query.includes('performance') || query.includes('revenue')) {
-    return `Weekly Hotel Performance Insights:\n\n• Average Occupancy Rate: 84.5% (+4.2% vs. last week)\n• Average Daily Rate (ADR): $185.00\n• Top Performing Category: Executive King Suites (94% booked)\n\nWeekend bookings are trending high; consider adjusting dynamic rates for remaining Deluxe rooms.`;
-  }
+//   if (query.includes('report') || query.includes('insight') || query.includes('performance') || query.includes('revenue')) {
+//     return `Weekly Hotel Performance Insights:\n\n• Average Occupancy Rate: 84.5% (+4.2% vs. last week)\n• Average Daily Rate (ADR): $185.00\n• Top Performing Category: Executive King Suites (94% booked)\n\nWeekend bookings are trending high; consider adjusting dynamic rates for remaining Deluxe rooms.`;
+//   }
 
-  return `I have noted your request regarding "${userText}".\n\nOnce connected to your live hotel database, I can pull real-time records, update room statuses, or generate custom operational summaries directly from this workspace. How else can I assist with your shift today?`;
-};
+//   return `I have noted your request regarding "${userText}".\n\nOnce connected to your live hotel database, I can pull real-time records, update room statuses, or generate custom operational summaries directly from this workspace. How else can I assist with your shift today?`;
+// };
 
 const formatTime = (date) => {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -74,12 +79,12 @@ const AI = () => {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
 
-  const[conversationId, setConversationId] = useState(
-    () => Number(localStorage.getItem('activeAIConversation')) || 0
+  const [conversationId, setConversationId] = useState(
+    () => Number(localStorage.getItem('activeAIConversation')) || null
   );
 
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
-  
+
 
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
@@ -88,52 +93,70 @@ const AI = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const formatTime = (date) => {
+    return date.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+
   useEffect(() => {
     const loadConversation = async () => {
-        if(!conversationId){
-            setIsLoadingHistory(false);
-            return;
-        }
-        try{
-            const response = await getAIByConversationId(conversationId);
-            if(!response.ok){
-                throw new Error("Could not laod conversation.");
-            }
-            const data = await response.json();
-            setMessages(
-                (data.messages || [] ).map(msg => ({
-                    id: msg.messageId, 
-                    sender: msg.senderType.toLowerCase() === 'user'
-                        ? 'user'
-                        : 'ai',
-                    text: msg.messageContent,
-                    timestamp: formatTime(new Date(msg.createdAt))
-                }))
-            );
-        }
-        catch(error){
-            console.error('Conversation Loading Error: ', error);
-        }
-        finally{
-            setIsLoadingHistory(false);
-        }
+      if (!conversationId) {
+        setIsLoadingHistory(false);
+        return;
+      }
+
+      try {
+        const response = await getAIByConversationId(conversationId);
+        const data = response.data;
+
+        setMessages(
+          (data.messages || []).map((msg) => ({
+            id: msg.messageId,
+            sender:
+              msg.senderType.toLowerCase() === "user"
+                ? "user"
+                : "ai",
+            text: msg.messageContent,
+            timestamp: formatTime(new Date(msg.createdAt)),
+          }))
+        );
+      } catch (error) {
+        console.error("Conversation Loading Error:", error);
+
+        localStorage.removeItem("activeAIConversation");
+        setConversationId(null);
+        setMessages([]);
+      } finally {
+        setIsLoadingHistory(false);
+      }
     };
+
     loadConversation();
   }, []);
 
-// When your POST request succeeds, save the returned conversation ID:
-//   const data = await response.json();
 
-// setConversationId(data.conversationId);
+  // When your POST request succeeds, save the returned conversation ID:
+  //   const data = await response.json();
 
-// localStorage.setItem(
-//     'activeAIConversation',
-//     data.conversationId.toString()
-// );
+  // setConversationId(data.conversationId);
 
+  // localStorage.setItem(
+  //     'activeAIConversation',
+  //     data.conversationId.toString()
+  // );
   useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({
+      behavior: "smooth",
+    });
   }, [messages, isTyping]);
+
+
+  // useEffect(() => {
+  //   scrollToBottom();
+  // }, [messages, isTyping]);
 
   // Auto-resize textarea height cleanly
   useEffect(() => {
@@ -143,37 +166,86 @@ const AI = () => {
     textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
   }, [input]);
 
-  const handleSendMessage = (textToSend) => {
+  
+const handleSendMessage = async (textToSend) => {
     const trimmed = (textToSend ?? input).trim();
+
     if (!trimmed || isTyping) return;
 
     const userMessage = {
-      id: Date.now().toString(),
-      sender: 'user',
-      text: trimmed,
-      timestamp: formatTime(new Date()),
+        id: Date.now().toString(),
+        sender: "user",
+        text: trimmed,
+        timestamp: formatTime(new Date()),
     };
 
+    // Display user's message immediately
     setMessages((prev) => [...prev, userMessage]);
-    setInput('');
+
+    setInput("");
     setIsTyping(true);
 
     if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
+        textareaRef.current.style.height = "auto";
     }
 
-    // Simulate AI thinking delay
-    setTimeout(() => {
-      const aiMessage = {
-        id: (Date.now() + 1).toString(),
-        sender: 'ai',
-        text: getMockResponse(trimmed),
-        timestamp: formatTime(new Date()),
-      };
-      setMessages((prev) => [...prev, aiMessage]);
-      setIsTyping(false);
-    }, 950);
-  };
+    try {
+        // Call your actual ASP.NET Core API
+        const response = await createAIChat({
+            conversationId: conversationId || null,
+            promptKey: "DEFAULT",
+            message: trimmed,
+        });
+
+        const data = response.data;
+
+        // Save conversation ID for future messages
+        setConversationId(data.conversationId);
+
+        localStorage.setItem(
+            "activeAIConversation",
+            String(data.conversationId)
+        );
+
+        // Display Groq's actual response
+        const aiMessage = {
+            id: data.assistantMessageId,
+            sender: "ai",
+            text: data.reply,
+            timestamp: formatTime(
+                data.createdAt ? new Date(data.createdAt) : new Date()
+            ),
+        };
+
+        setMessages((prev) => [...prev, aiMessage]);
+
+    } catch (error) {
+        console.error("AI message error:", error);
+
+        const errorMessage =
+            error.response?.data?.detail ||
+            error.response?.data?.message ||
+            error.response?.data?.title ||
+            "Unable to get a response from the AI. Please try again.";
+
+        setMessages((prev) => [
+            ...prev,
+            {
+                id: `error-${Date.now()}`,
+                sender: "ai",
+                text:
+                    typeof errorMessage === "string"
+                        ? errorMessage
+                        : "Something went wrong while communicating with the AI.",
+                timestamp: formatTime(new Date()),
+            },
+        ]);
+
+    } finally {
+        setIsTyping(false);
+    }
+};
+
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -184,14 +256,13 @@ const AI = () => {
 
   const handleNewChat = () => {
     setMessages([]);
-    setInput('');
-    setConversationId(0);
+    setInput("");
+    setConversationId(null);
 
-    // setIsTyping(false);
-    localStorage.removeItem('activeConversation');
-    
+    localStorage.removeItem("activeAIConversation");
+
     if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = "auto";
       textareaRef.current.focus();
     }
   };
@@ -227,7 +298,14 @@ const AI = () => {
 
       {/* 2 & 3. Main Scrollable Workspace (Welcome Screen OR Conversation Area) */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-6">
-        {messages.length === 0 ? (
+        {isLoadingHistory ? (
+          <div className="flex items-center justify-center min-h-full">
+            <div className="flex items-center gap-2 text-sm text-gray-400">
+              <span className="w-2 h-2 rounded-full bg-[#ff6b00] animate-pulse" />
+              Loading conversation...
+            </div>
+          </div>
+        ) : messages.length === 0 ? (
           /* Welcome Screen */
           <div className="flex flex-col items-center justify-center min-h-full max-w-3xl mx-auto py-8">
             <div className="flex items-center justify-center w-14 h-14 rounded-full bg-[#ff6b00]/15 border border-[#ff6b00]/30 text-[#ff6b00] mb-5">
@@ -276,9 +354,8 @@ const AI = () => {
               return (
                 <div
                   key={msg.id}
-                  className={`flex items-start gap-3 ${
-                    isUser ? 'justify-end' : 'justify-start'
-                  }`}
+                  className={`flex items-start gap-3 ${isUser ? 'justify-end' : 'justify-start'
+                    }`}
                 >
                   {/* AI Avatar */}
                   {!isUser && (
@@ -289,16 +366,14 @@ const AI = () => {
 
                   {/* Message Bubble */}
                   <div
-                    className={`flex flex-col max-w-[82%] sm:max-w-[75%] ${
-                      isUser ? 'items-end' : 'items-start'
-                    }`}
+                    className={`flex flex-col max-w-[82%] sm:max-w-[75%] ${isUser ? 'items-end' : 'items-start'
+                      }`}
                   >
                     <div
-                      className={`px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap break-words ${
-                        isUser
-                          ? 'bg-[#292929] text-white border border-neutral-700/70 rounded-tr-sm'
-                          : 'bg-[#222222] text-gray-100 border border-neutral-800 rounded-tl-sm'
-                      }`}
+                      className={`px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap break-words ${isUser
+                        ? 'bg-[#292929] text-white border border-neutral-700/70 rounded-tr-sm'
+                        : 'bg-[#222222] text-gray-100 border border-neutral-800 rounded-tl-sm'
+                        }`}
                     >
                       {msg.text}
                     </div>
