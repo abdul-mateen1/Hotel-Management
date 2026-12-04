@@ -1,8 +1,8 @@
 import api from './api';
  
-export const getPaginatedRooms = async (page = 1, pageSize = 10) => {
+export const getPaginatedRooms = async (pageNumber = 1, pageSize = 10) => {
   const response = await api.get("/Room", {
-    params: { page, pageSize }
+    params: { pageNumber, pageSize }
   });
   return response.data;
 };

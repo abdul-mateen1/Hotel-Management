@@ -15,6 +15,8 @@ import CustomerDashboardCards from './components/private/CustomerDashboardCards'
 import FoodCentre from '@/components/private/FoodCentre';
 import FoodAddToCart from '@/components/private/FoodAddToCart';
 import PaginatedUsers from '@/components/private/PaginatedUsers';
+import PaginatedRooms from '@/components/private/PaginatedRooms';
+import Reservations from '@/components/private/Reservations';
 import AI from  '@/components/private/AI';
 
 
@@ -43,6 +45,8 @@ export default function App() {
               <Route path="/dashboard/users" element={<PaginatedUsers />} />
               <Route path="/dashboard/employee-form" element={<EmployeeForm />} />
               <Route path="/dashboard/ai" element={<AI />} />
+              <Route path="/dashboard/rooms" element={<PaginatedRooms />} />
+              <Route path="/dashboard/reservations" element={<Reservations />} />
               
             </Route>
             <Route path="/food" element={<FoodCentre />} />

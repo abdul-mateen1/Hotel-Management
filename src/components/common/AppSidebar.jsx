@@ -25,7 +25,7 @@
 //   useEffect(() => {
 //     async function fetchSidebarOptions() {
 //       try {
-      
+
 //         setTimeout(() => {
 //           const apiResponse = [
 //             { id: 1, name: "Dashboard", link: "/dashboard", icon: "dashboard" },
@@ -47,7 +47,7 @@
 
 //   return (
 //     <aside className="w-60 h-screen bg-[#1c1c1c] text-neutral-200 flex flex-col justify-between p-3 border-r border-[#2c2c2c] select-none">
-      
+
 //       {/* Top Navigation Links Mapped from API */}
 //       <div className="space-y-1.5 mt-2">
 //         {loading ? (
@@ -82,7 +82,7 @@
 //           </div>
 //         </div>
 //       </div>
-      
+
 //     </aside>
 //   );
 // }
@@ -108,8 +108,8 @@ import {
     ChartNoAxesCombined
 } from "lucide-react";
 
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext"; 
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 const getIconComponent = (iconName) => {
     const icons = {
@@ -147,39 +147,35 @@ export function AppSidebar() {
             {/* Top Navigation Links */}
             <div className="space-y-1.5 mt-2">
 
-                {menus.length === 0 ? (
-                    <div className="px-3 py-2 text-xs text-neutral-500">
-                        No menu options available.
-                    </div>
-                ) : (
-                    menus
-                        .filter(item => item.path)
-                        .map((item) => {
+                {menus
+                    .filter(item => item.path)
+                    .map((item) => {
+                        // Check if this item is the Dashboard (or base route)
+                        const isDashboard = item.icon?.toLowerCase() === "dashboard" || item.menuName?.toLowerCase() === "dashboard";
 
-                            const isActive =
-                                location.pathname === item.path ||
-                                location.pathname.startsWith(item.path + "/");
-
-                            return (
-                                <Link
-                                    key={item.menuKey}
-                                    to={item.path}
-                                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
-                                        ${
-                                            isActive
-                                                ? "bg-orange-500 text-white"
-                                                : "text-neutral-300 hover:bg-orange-500 hover:text-white"
-                                        }`}
-                                >
-                                    <span className={isActive ? "text-white" : "text-neutral-400"}>
-                                        {getIconComponent(item.icon)}
-                                    </span>
-
-                                    <span>{item.menuName}</span>
-                                </Link>
-                            );
-                        })
-                )}
+                        return (
+                            <NavLink
+                                key={item.menuKey}
+                                to={item.path}
+                                end={isDashboard} // Prevents Dashboard from staying active on sub-routes
+                                className={({ isActive }) =>
+                                    `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${isActive
+                                        ? "bg-orange-500 text-white"
+                                        : "text-neutral-300 hover:bg-orange-500 hover:text-white"
+                                    }`
+                                }
+                            >
+                                {({ isActive }) => (
+                                    <>
+                                        <span className={isActive ? "text-white" : "text-neutral-400"}>
+                                            {getIconComponent(item.icon)}
+                                        </span>
+                                        <span>{item.menuName}</span>
+                                    </>
+                                )}
+                            </NavLink>
+                        );
+                    })}
 
             </div>
 
